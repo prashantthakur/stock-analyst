@@ -161,14 +161,6 @@ Verdict rules (in `agents/review_report.py`):
 
 The DCF is a rough estimate driven by the `DCF_*` settings. Change those settings and the verdicts change with them.
 
-## Notes and known limitations
-
-- **Data scraping**: the financial data is parsed from screener.in HTML. If the site changes its layout, the parsers in `tools/financial_tools.py` will need updating.
-- **Screener symbols**: a symbol that screener.in does not recognise gives an error message in place of a report.
-- **Model quality**: the verdict and routing steps depend on the local model. Smaller models can make mistakes, so check the numbers in the report against the source.
-- **Dependencies**: `langsmith` is imported by the agents but is not listed in `requirements.txt`. Install it with `pip install langsmith` if you see an import error.
-- **Virtual environments**: the project has two venvs, `.venv` and `.venv-1`. Use one of them, and do not commit either.
-
 ## Project layout
 
 ```

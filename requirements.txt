@@ -12,3 +12,4 @@ truststore
 gradio
 transformers
 torch
+langsmith
