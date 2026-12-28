@@ -1,0 +1,23 @@
+FUNDAMENTAL ANALYSIS BRIEF
+Apple Inc. (AAPL) | Technology
+
+INVESTMENT VERDICT
+  Valuation verdict (from ValuationAgent): SIGNIFICANTLY OVERVALUED
+  Risk verdict (from RiskAgent):          ELEVATED RISK
+  Applying rating table ⇒                 STRONG SELL
+
+  Sentiment:       BULLISH
+  Intrinsic Value: $133.92 per share (DCF)
+  Current Price:   $258.95
+  Upside/Downside: -48.3%
+
+FINANCIAL HEALTH
+  - Revenue rose from $383,285M (2023) to $416,161M (2025)
+  - Gross margin ~47%, net margin ~27%, ROE 152%
+
+VALUATION ANALYSIS
+  - DCF: $133.92 per share, 48.3% below the market price
+  - Peers: trades at a 38.6% premium
+
+… market sentiment, risk factors, bull / base / bear case, conclusion …
+This report is for educational purposes only. Not financial advice.

@@ -1,0 +1,14 @@
+yfinance
+pandas
+requests
+beautifulsoup4
+openpyxl
+pydantic
+python-dotenv
+langchain-core
+langchain-ollama
+ddgs
+truststore
+gradio
+transformers
+torch
