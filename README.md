@@ -46,6 +46,79 @@ flowchart TD
 
 The review runs as a LangGraph graph in `agents/review_report_graph.py`. `financial`, `risk` and `news` run in parallel after `fetch`. `valuation` waits for `financial`, and `finish` waits for all three branches. Each agent gets one retry on failure. If it still fails, the error is recorded in the report and the other branches continue.
 
+### End-to-end flow
+
+From the user's message to the reply, including the guardrail and the review graph:
+
+```mermaid
+flowchart TD
+    Start([Start: user sends a message]) --> App["app.py: respond"]
+    App --> Route{"orchestrator.route: local LLM"}
+    Route -->|review, with symbol| Stream["_stream_review: worker thread and queue"]
+    Route -->|review, no symbol| AskSymbol["Reply: which stock?"]
+    Route -->|chat| Guard{"guardrail.is_stock_related"}
+    Guard -->|no| Decline["Reply: polite decline with review suggestion"]
+    Guard -->|yes| Chat["CHAT_MODEL reply"]
+
+    Stream --> Graph
+    subgraph Graph["review_report_graph: LangGraph"]
+        direction TB
+        Fetch["fetch: get_company_data"] --> Financial["financial agent"]
+        Fetch --> Risk["risk agent"]
+        Fetch --> News["news agent"]
+        Financial --> Valuation["valuation agent"]
+        Valuation --> Finish["finish: build_review"]
+        Risk --> Finish
+        News --> Finish
+    end
+
+    Graph --> Report(["Markdown report"])
+    Chat --> Done([End: reply shown in chat])
+    Report --> Done
+    AskSymbol --> Done
+    Decline --> Done
+```
+
+### LangGraph trace
+
+`run_review` streams the graph with `stream_mode="updates"`, so each node reports as it finishes. Output from a stub run (stub agents, so the numbers are not real), one line per node:
+
+```
+NODE fetch      keys: progress                 progress: screener data fetched
+NODE financial  keys: financial, progress      progress: financial agent finished
+NODE news       keys: news, progress           progress: news agent finished
+NODE risk       keys: risk, progress           progress: risk agent finished
+NODE valuation  keys: valuation, progress      progress: valuation agent finished
+NODE finish     keys: report                   (Markdown report)
+```
+
+`financial`, `risk` and `news` finish in any order, because they run in parallel. `valuation` always comes after `financial`, and `finish` always comes last.
+
+With LangSmith tracing on, each chat turn appears as one trace: `chat_turn`, then `route`, then `scope_check` for chat messages, or the review run for reviews. The review nodes appear underneath it, along with the agent steps the code names: `news_step`, `financial_agent`, `build_financial_health` and `build_review`. The tracer needs one destination. If both a project and a `LANGSMITH_AGENT_ID` address are set, LangSmith reports an error and traces nothing, so keep only one of them.
+
+### ReviewState and progress
+
+The graph passes one state dict through every node. Each node returns only the keys it sets:
+
+| Key | Written by | Type | Meaning |
+|---|---|---|---|
+| `stock` | input | `str` | NSE symbol for the review |
+| `financial` | `financial` | `dict` | Financial health report, or `{"error": ...}` |
+| `valuation` | `valuation` | `dict` | DCF and peer valuation, or `{"error": ...}` |
+| `risk` | `risk` | `dict` | Shareholding and risk data, or `{"error": ...}` |
+| `news` | `news` | `list` | Headlines with sentiment, or `{"error": ...}` |
+| `progress` | every agent node | `list[str]`, appended | Status lines shown to the user |
+| `report` | `finish` | `str` | Final Markdown review |
+
+Lines in `progress` that reach the user (the chat shows each one prefixed with `- `, with an elapsed-time counter):
+
+| Node | Progress line |
+|---|---|
+| `fetch` | `screener data fetched` |
+| `financial`, `valuation`, `risk`, `news` | `<name> agent finished`, or `<name> agent failed: <error>` |
+
+Each agent gets one retry. The console shows `<name> agent attempt 1 failed, retrying: <error>` for the first failure. This line is printed, not added to `progress`.
+
 Key modules:
 
 | Path | Purpose |
