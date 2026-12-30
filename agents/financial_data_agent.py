@@ -68,6 +68,9 @@ def _revenue_trend(income) -> str:
     return f"{direction} ({cagr:+.1f}% a year over {years} years)"
 
 
+# Traced as its own step: this is where the numbers in the report come from (no LLM involved),
+# so the trace shows the parsed values next to the LLM's verdicts.
+@traceable(name="build_financial_health", run_type="chain")
 @logged
 def build_financial_health(stock: str) -> FinancialHealth:
     """Build FinancialHealth from the parsed screener tables. No LLM involved.

@@ -13,3 +13,4 @@ gradio
 transformers
 torch
 langsmith
+langgraph

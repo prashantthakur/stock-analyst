@@ -19,6 +19,7 @@ from config import (
     NEWS_MAX_ITEMS, NEWS_USER_AGENT, REQUEST_TIMEOUT_SECONDS,
 )
 from tools.call_log import logged
+from langsmith import traceable
 
 GOOGLE_NEWS_RSS = GOOGLE_NEWS_RSS_URL
 HEADERS = {"User-Agent": NEWS_USER_AGENT}
@@ -175,6 +176,8 @@ def _classify_with_finbert(items: list[NewsItem]) -> list[NewsSentiment]:
     return results
 
 
+# Traced so the sentiment step shows its headlines and per-headline labels in LangSmith.
+@traceable(name="analyze_news_sentiment", run_type="chain")
 def analyze_news_sentiment(items: list[NewsItem]) -> list[NewsSentiment]:
     """Score each headline. SENTIMENT_BACKEND picks the model: 'ollama' (local LLM, default)
     or 'finbert'. Each result records which method scored it."""

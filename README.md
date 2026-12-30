@@ -18,26 +18,43 @@ Everything runs on your machine. The language model is served by [Ollama](https:
 
 ## How it works
 
+```mermaid
+flowchart TD
+    User([User message]) --> App["app.py: respond"]
+    App --> Route{"orchestrator.route: local LLM"}
+    Route -->|chat| Guard{"guardrail: stock-related?"}
+    Guard -->|yes| Chat["CHAT_MODEL reply"]
+    Guard -->|no| Decline["Polite decline, suggests a review"]
+    Route -->|review with symbol| Review["run_review in worker thread"]
+    Route -->|review, no symbol| Ask["Ask which stock"]
+
+    Review --> Fetch["fetch: screener.in data"]
+    Fetch --> Financial["financial agent"]
+    Fetch --> Risk["risk agent"]
+    Fetch --> News["news agent: Google News + sentiment"]
+    Financial --> Valuation["valuation agent"]
+    Valuation --> Finish["finish: build_review"]
+    Risk --> Finish
+    News --> Finish
+    Finish --> Report(["Markdown report"])
+
+    Chat --> Out(["Shown in chat"])
+    Report --> Out
+    Ask --> Out
+    Decline --> Out
 ```
-app.py  ──►  agents/orchestrator.py
-                │
-                ├─ route()            the local LLM decides: review (with a symbol) or chat
-                │
-                ├─ collect_agent_results()   runs in parallel (3 workers)
-                │     ├─ financial agent  ─►  valuation agent  (valuation needs the financial data)
-                │     ├─ risk agent
-                │     └─ news            (Google News + sentiment)
-                │
-                └─ build_review()      agents/review_report.py: verdicts, rating and Markdown tables
-```
+
+The review runs as a LangGraph graph in `agents/review_report_graph.py`. `financial`, `risk` and `news` run in parallel after `fetch`. `valuation` waits for `financial`, and `finish` waits for all three branches. Each agent gets one retry on failure. If it still fails, the error is recorded in the report and the other branches continue.
 
 Key modules:
 
 | Path | Purpose |
 |---|---|
-| `app.py` | Gradio chat UI. Calls `respond` in the orchestrator. |
+| `app.py` | Gradio chat UI. Streams review progress from the graph. |
 | `config.py` | All settings, read from `.env` with defaults. |
-| `agents/orchestrator.py` | Routing, parallel agent runs, progress streaming. |
+| `agents/orchestrator.py` | Chat routing: decides review or chat, and the chat model. |
+| `agents/guardrail.py` | Scope guardrail: chat messages not about stocks get a polite decline and a suggested review. |
+| `agents/review_report_graph.py` | LangGraph graph that runs the review agents and builds the report. |
 | `agents/financial_data_agent.py` | Builds the financial health report and the LLM's verdicts. |
 | `agents/valuation_agent.py` | DCF and peer valuation. |
 | `agents/risk_agent.py` | Risk data and risk flags. |
@@ -104,7 +121,7 @@ Gradio prints a local URL, usually http://127.0.0.1:7860. Then try:
 To run the review from the command line, which prints the report, without the UI:
 
 ```powershell
-python -m agents.orchestrator
+python -m agents.review_report_graph GALAPREC
 ```
 
 To build a financial health map for several symbols, edit the list at the bottom of `health_map.py` and run:

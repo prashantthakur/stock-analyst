@@ -4,6 +4,8 @@ Verdicts are computed here from the numbers, not written by a language model.
 """
 from typing import Optional
 
+from langsmith import traceable
+
 from config import MIN_HOLDING_CHANGE_PTS
 
 
@@ -234,8 +236,10 @@ def _news_section(news) -> str:
     return _table(["Date", "Headline", "Source", "Sentiment", "Positive", "Negative", "Neutral", "Scored by"], rows)
 
 
+# Traced so the verdicts and rating (computed here, not by an LLM) appear as their own step.
+@traceable(name="build_review", run_type="chain")
 def build_review(stock: str, results: dict) -> str:
-    """The full review as Markdown. results holds the dicts from collect_agent_results."""
+    """The full review as Markdown. results holds the agent results keyed by name, as the graph collects them."""
     val = results.get("valuation", {})
     risk = results.get("risk", {})
     news = results.get("news", [])

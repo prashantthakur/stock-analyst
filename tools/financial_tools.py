@@ -21,6 +21,7 @@ from config import (
     SCREENER_USER_AGENT, YFINANCE_DEFAULT_TICKER,
 )
 from tools.call_log import logged
+from langsmith import traceable
 
 ticker = yf.Ticker(YFINANCE_DEFAULT_TICKER)
 
@@ -271,6 +272,16 @@ def _load_from_cache(symbol: str) -> Optional[dict]:
     }
 
 
+def _summarise_sections(output):
+    """Keep the trace small: record the section names, not the whole parsed tables."""
+    if isinstance(output, dict):
+        return {"sections": sorted(str(k) for k in output)}
+    return {"output": str(output)[:500]}
+
+
+# Traced as a tool step: the screener fetch (or cache read) that every agent depends on.
+# The cache hit/miss is printed by the function; the trace shows the duration and sections.
+@traceable(name="get_company_data", run_type="tool", process_outputs=_summarise_sections)
 def get_company_data(symbol: str, refresh: bool = False) -> dict:
     """All parsed screener sections for a symbol.
     Uses the in-memory copy, then the disk cache; screener.in is called only when neither has it.
