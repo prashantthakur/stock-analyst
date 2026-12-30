@@ -146,8 +146,6 @@ Key modules:
 
 - Python 3.12 or newer (the bundled `__pycache__` files are from CPython 3.12)
 - [Ollama](https://ollama.com) running locally, with a model pulled. The default is `llama3.1:8b`.
-- Internet access for screener.in, Google News and DuckDuckGo
-- Developed on Windows. `truststore` lets HTTPS work behind a corporate proxy that re-signs traffic.
 
 ## Setup
 
